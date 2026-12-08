@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `cf dev`
+# Generate ENCRYPTION_KEY with: openssl rand -base64 32
+ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+ADMIN_PASSPHRASE=change-me-in-local-dev

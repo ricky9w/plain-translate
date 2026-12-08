@@ -1,0 +1,172 @@
+/* Neutral, quiet design tokens for Plain Translate */
+
+:root {
+  color-scheme: light dark;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, "PingFang SC", monospace;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 600;
+
+  /* Type roles */
+  --fs-heading: 16px;
+  --lh-heading: 22px;
+  --fs-title: 15px;
+  --lh-title: 22px;
+  --fs-row: 14px;
+  --lh-row: 20px;
+  --fs-ui: 13px;
+  --lh-ui: 19px;
+  --fs-meta: 12px;
+  --lh-meta: 16px;
+  --fs-mono: 12px;
+  --lh-mono: 18px;
+  --fs-field: 13px;
+
+  /* Control sizes */
+  --ctl: 32px;
+  --ctl-sm: 28px;
+  --ctl-xs: 24px;
+  --ctl-lg: 38px;
+  --field-h: 34px;
+  --icon: 16px;
+  --icon-sm: 14px;
+  --top-h: 46px;
+
+  /* Radii */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 10px;
+  --r-2xl: 12px;
+  --r-full: 999px;
+
+  /* Motion */
+  --dur-fast: 100ms;
+  --dur: 150ms;
+  --ease: ease;
+
+  /* Accent & Status */
+  --accent: #3566f0;
+  --ring: #3566f0;
+  --status-running: var(--fg-2);
+  --status-track: var(--border);
+  --status-attention: var(--accent);
+  --status-ok: #1a9a5c;
+
+  /* Light neutral grayscale surfaces */
+  --bg: #fcfcfc;
+  --bg-elevated: #ffffff;
+  --bg-panel: #f7f7f7;
+  --code-bg: #f4f4f4;
+  --fg: #0d0d0d;
+  --fg-2: #575757;
+  --fg-3: #6e6e6e;
+  --fg-inverse: #ffffff;
+  --border-subtle: rgba(13, 13, 13, 0.06);
+  --border: rgba(13, 13, 13, 0.11);
+  --border-strong: rgba(13, 13, 13, 0.2);
+  --border-focus: rgba(13, 13, 13, 0.5);
+  --hover: rgba(13, 13, 13, 0.05);
+  --active: rgba(13, 13, 13, 0.08);
+  --fill: rgba(13, 13, 13, 0.045);
+  --solid: #0d0d0d;
+  --solid-hover: #2d2d2d;
+  --soft: #ededed;
+  --soft-hover: #e1e1e1;
+  --seg-bg: #ededed;
+  --seg-thumb: #ffffff;
+  --danger: #e02e2a;
+  --danger-fg: #ba2623;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-3: 0 8px 24px -4px rgba(13, 13, 13, 0.14), 0 2px 6px -1px rgba(13, 13, 13, 0.06);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #121212;
+  --bg-elevated: #202020;
+  --bg-panel: #171717;
+  --code-bg: #1a1a1a;
+  --fg: #f3f3f3;
+  --fg-2: #afafaf;
+  --fg-3: #8e8e8e;
+  --fg-inverse: #0d0d0d;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-focus: rgba(255, 255, 255, 0.5);
+  --hover: rgba(255, 255, 255, 0.07);
+  --active: rgba(255, 255, 255, 0.12);
+  --fill: rgba(255, 255, 255, 0.07);
+  --solid: #ffffff;
+  --solid-hover: #e3e3e3;
+  --soft: #2c2c2c;
+  --soft-hover: #373737;
+  --seg-bg: #0c0c0c;
+  --seg-thumb: #2c2c2c;
+  --danger: #fa423e;
+  --danger-fg: #ff8583;
+  --status-ok: #40c977;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 10px 28px -4px rgba(0, 0, 0, 0.55), 0 2px 8px -1px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121212;
+    --bg-elevated: #202020;
+    --bg-panel: #171717;
+    --code-bg: #1a1a1a;
+    --fg: #f3f3f3;
+    --fg-2: #afafaf;
+    --fg-3: #8e8e8e;
+    --fg-inverse: #0d0d0d;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --border-focus: rgba(255, 255, 255, 0.5);
+    --hover: rgba(255, 255, 255, 0.07);
+    --active: rgba(255, 255, 255, 0.12);
+    --fill: rgba(255, 255, 255, 0.07);
+    --solid: #ffffff;
+    --solid-hover: #e3e3e3;
+    --soft: #2c2c2c;
+    --soft-hover: #373737;
+    --seg-bg: #0c0c0c;
+    --seg-thumb: #2c2c2c;
+    --danger: #fa423e;
+    --danger-fg: #ff8583;
+    --status-ok: #40c977;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-3: 0 10px 28px -4px rgba(0, 0, 0, 0.55), 0 2px 8px -1px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Touch density for iOS / iPadOS Safari */
+@media (pointer: coarse) {
+  :root {
+    --fs-heading: 18px;
+    --lh-heading: 24px;
+    --fs-row: 15px;
+    --lh-row: 22px;
+    --fs-ui: 14px;
+    --lh-ui: 20px;
+    --fs-meta: 13px;
+    --lh-meta: 18px;
+    --fs-field: 16px;
+
+    --ctl: 38px;
+    --ctl-sm: 32px;
+    --ctl-lg: 44px;
+    --field-h: 42px;
+    --icon: 18px;
+    --icon-sm: 16px;
+    --top-h: 50px;
+  }
+}

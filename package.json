@@ -1,0 +1,28 @@
+{
+  "name": "plain-translate",
+  "version": "0.1.0",
+  "description": "Minimalist, zero-injection bilingual web page translator for Chrome & Safari with BYO LLM API, GitHub prompts, and Cloudflare sync.",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/ricky9w/plain-translate#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ricky9w/plain-translate.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ricky9w/plain-translate/issues"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "bun run --filter '@plain-translate/*' check",
+    "test": "bun run --filter '@plain-translate/*' test",
+    "build:chrome": "bun run --filter '@plain-translate/extension' build:chrome",
+    "build:safari": "bun run --filter '@plain-translate/extension' build:safari",
+    "build:worker": "bun run --filter '@plain-translate/sync-worker' build",
+    "build": "bun run build:chrome && bun run build:safari && bun run build:worker",
+    "eval": "bun run scripts/eval-prompts.ts",
+    "eval:fetch-public": "bun run scripts/fetch-eval-benchmarks.ts"
+  }
+}

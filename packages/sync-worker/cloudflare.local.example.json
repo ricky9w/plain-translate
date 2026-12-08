@@ -1,0 +1,8 @@
+{
+  "domains": ["sync.example.com"],
+  "d1DatabaseId": "00000000-0000-0000-0000-000000000000",
+  "d1DatabaseName": "plain-translate-sync",
+  "authMode": "access",
+  "cfAccessTeamDomain": "your-team.cloudflareaccess.com",
+  "cfAccessAud": "replace-with-your-cloudflare-access-aud"
+}

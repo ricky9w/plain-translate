@@ -1,0 +1,28 @@
+{
+  "name": "@plain-translate/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:safari": "wxt -b safari --mv3",
+    "build:chrome": "wxt build -b chrome",
+    "build:safari": "wxt build -b safari --mv3",
+    "sync:safari": "bash scripts/sync-safari.sh",
+    "check": "wxt prepare && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
+    "test": "wxt prepare && vitest run"
+  },
+  "dependencies": {
+    "@plain-translate/shared": "workspace:*",
+    "gravity-icons-svelte": "^1.0.1",
+    "svelte": "^5.35.0"
+  },
+  "devDependencies": {
+    "@wxt-dev/module-svelte": "^2.0.5",
+    "happy-dom": "^17.4.4",
+    "svelte-check": "^4.2.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4",
+    "wxt": "^0.21.5"
+  }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- just build-ios / just ship-ios 的 App Store 导出模板配置。
+     teamID 由 just build-ios 在构建时从 APPLE_TEAM_ID 注入到临时 plist，不硬编码进仓库。
+     manageAppVersionAndBuildNumber 必须是 false：build number 由构建脚本统一传入并保证 app 与 extension 一致。 -->
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>app-store-connect</string>
+    <key>destination</key>
+    <string>export</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>manageAppVersionAndBuildNumber</key>
+    <false/>
+    <key>generateAppStoreInformation</key>
+    <false/>
+    <key>stripSwiftSymbols</key>
+    <true/>
+    <key>uploadSymbols</key>
+    <true/>
+</dict>
+</plist>
