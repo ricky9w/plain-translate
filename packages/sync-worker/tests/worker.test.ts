@@ -622,4 +622,83 @@ describe("sync-worker end-to-end API", () => {
     );
     expect(locked.status).toBe(429);
   });
+
+  it("uses Referrer-Policy: same-origin and handles Origin: null safely on form POSTs", async () => {
+    const db = createSqliteD1(migrationSql);
+    const env: WorkerEnv = {
+      DB: db,
+      ENCRYPTION_KEY: makeTestEncryptionKey(),
+      AUTH_MODE: "passphrase",
+      ADMIN_PASSPHRASE: "secret-pass",
+      CF_ACCESS_TEAM_DOMAIN: "",
+      CF_ACCESS_AUD: "",
+    };
+    const app = createSyncApp();
+
+    // GET /pair must send Referrer-Policy: same-origin (not no-referrer, which forces Origin: null)
+    const pairPage = await app.request("https://sync.example.com/pair", {}, env);
+    expect(pairPage.status).toBe(200);
+    expect(pairPage.headers.get("Referrer-Policy")).toBe("same-origin");
+
+    // Start pairing so we have a valid code
+    const startRes = await app.request(
+      "https://sync.example.com/api/pair/start",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceName: "Safari iPhone" }),
+      },
+      env,
+    );
+    const { userCode } = (await startRes.json()) as { userCode: string };
+    const body = new URLSearchParams({ code: userCode, passphrase: "secret-pass" }).toString();
+
+    // Origin: null WITHOUT Sec-Fetch-Site: same-origin must still be rejected
+    const nullOriginNoSite = await app.request(
+      "https://sync.example.com/pair",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "null",
+        },
+        body,
+      },
+      env,
+    );
+    expect(nullOriginNoSite.status).toBe(403);
+
+    // Origin: null WITH Sec-Fetch-Site: cross-site must be rejected
+    const nullOriginCrossSite = await app.request(
+      "https://sync.example.com/pair",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "null",
+          "Sec-Fetch-Site": "cross-site",
+        },
+        body,
+      },
+      env,
+    );
+    expect(nullOriginCrossSite.status).toBe(403);
+
+    // Origin: null WITH Sec-Fetch-Site: same-origin is allowed
+    const nullOriginSameSite = await app.request(
+      "https://sync.example.com/pair",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "null",
+          "Sec-Fetch-Site": "same-origin",
+        },
+        body,
+      },
+      env,
+    );
+    expect(nullOriginSameSite.status).toBe(200);
+    expect(await nullOriginSameSite.text()).toContain("已批准设备");
+  });
 });

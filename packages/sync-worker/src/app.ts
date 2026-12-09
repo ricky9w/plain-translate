@@ -142,7 +142,7 @@ function htmlHeaders(): Record<string, string> {
       "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
     Pragma: "no-cache",
   };
@@ -153,8 +153,15 @@ function isSameOriginPost(req: Request): boolean {
   const origin = req.headers.get("Origin");
   const fetchSite = req.headers.get("Sec-Fetch-Site");
   if (!origin && !fetchSite) return false;
-  if (origin && origin !== expectedOrigin) return false;
   if (fetchSite && fetchSite !== "same-origin") return false;
+  if (origin) {
+    if (origin === "null") {
+      // Browsers with strict referrer suppression send Origin: null on same-origin form POSTs;
+      // only allow when browser-enforced Sec-Fetch-Site explicitly confirms same-origin.
+      return fetchSite === "same-origin";
+    }
+    if (origin !== expectedOrigin) return false;
+  }
   return true;
 }
 
@@ -169,7 +176,7 @@ export function createSyncApp(options?: { fetchImpl?: FetchLike }) {
     c.header("Cache-Control", "no-store");
     c.header("Pragma", "no-cache");
     c.header("X-Content-Type-Options", "nosniff");
-    c.header("Referrer-Policy", "no-referrer");
+    c.header("Referrer-Policy", "same-origin");
   });
 
   app.onError((err, c) => {
@@ -423,7 +430,7 @@ export function createSyncApp(options?: { fetchImpl?: FetchLike }) {
         "Cache-Control": "no-store",
         Pragma: "no-cache",
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer",
+        "Referrer-Policy": "same-origin",
       },
     });
   });
