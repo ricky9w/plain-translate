@@ -171,7 +171,11 @@ export async function callOpenAiCompatible(
   },
 ): Promise<string> {
   const url = resolveChatCompletionsUrl(provider.baseUrl);
-  const fetchImpl = options?.fetchImpl ?? fetch;
+  const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
+  const fetchImpl =
+    !options?.fetchImpl || options.fetchImpl === globalThis.fetch
+      ? defaultFetch
+      : options.fetchImpl;
   const endpointKey = `${url}\0${provider.model}`;
   const headers = buildHeaders(provider);
   const timeoutMs = options?.timeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
@@ -246,7 +250,7 @@ export async function callOpenAiCompatible(
 
 export async function testProviderConnection(
   provider: ProviderConfig,
-  fetchImpl: FetchLike = fetch,
+  fetchImpl?: FetchLike,
 ): Promise<{ ok: true; latencyMs: number; model: string } | { ok: false; error: string }> {
   const start = Date.now();
   try {

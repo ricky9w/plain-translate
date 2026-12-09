@@ -18,6 +18,11 @@ Plain Translate focuses strictly on interlinear bilingual reading for web articl
 
 ## Quick Start
 
+### Install from Store
+
+- **Chrome Web Store**: [Plain Translate](https://chromewebstore.google.com/detail/gnkcibejhmemickjpfigajhadbfeljkl)
+- **App Store (iOS / iPadOS Safari)**: [Plain Translate](https://apps.apple.com/app/id6843982104)
+
 ### Load from Source (Chrome)
 
 ```bash

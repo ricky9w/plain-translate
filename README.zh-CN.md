@@ -18,6 +18,11 @@ Plain Translate 专注网页文章与技术文档的双语对照阅读，明确�
 
 ## 快速开始
 
+### 从应用商店安装
+
+- **Chrome Web Store**：[Plain Translate](https://chromewebstore.google.com/detail/gnkcibejhmemickjpfigajhadbfeljkl)
+- **App Store（iOS / iPadOS Safari）**：[Plain Translate](https://apps.apple.com/app/id6843982104)
+
 ### 从源码加载（Chrome）
 
 ```bash

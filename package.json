@@ -1,6 +1,6 @@
 {
   "name": "plain-translate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Minimalist, zero-injection bilingual web page translator for Chrome & Safari with BYO LLM API, GitHub prompts, and Cloudflare sync.",
   "license": "MIT",
   "private": true,

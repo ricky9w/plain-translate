@@ -73,6 +73,8 @@ function isAllowedGithubRawUrl(rawUrl: string): boolean {
   }
 }
 
+const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
+
 async function fetchWithTimeout(
   fetchImpl: FetchLike,
   url: string,
@@ -83,7 +85,8 @@ async function fetchWithTimeout(
     controller.abort(new DOMException("The operation timed out", "TimeoutError"));
   }, GITHUB_FETCH_TIMEOUT_MS);
   try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
+    const fn = fetchImpl === globalThis.fetch ? defaultFetch : fetchImpl;
+    return await fn(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (controller.signal.aborted) {
       throw new Error("GitHub 请求超时");
@@ -100,7 +103,7 @@ async function fetchWithTimeout(
  */
 export async function fetchGithubRepoResources(
   source: PromptSourceConfig,
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = defaultFetch,
 ): Promise<GithubRepoResources> {
   const owner = assertSafeGithubSegment(source.owner, "Owner");
   const repo = assertSafeGithubSegment(source.repo, "Repository");
@@ -180,7 +183,7 @@ export async function fetchGithubRepoResources(
 
 export async function fetchGithubRepoPrompts(
   source: PromptSourceConfig,
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = defaultFetch,
 ): Promise<PromptItem[]> {
   const { prompts } = await fetchGithubRepoResources(source, fetchImpl);
   return prompts;

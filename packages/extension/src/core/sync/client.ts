@@ -23,6 +23,8 @@ export class SyncApiError extends Error {
 
 const SYNC_FETCH_TIMEOUT_MS = 15_000;
 
+const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
+
 export function isSameOriginVerifyUrl(verifyUrl: string, expectedOrigin: string): boolean {
   try {
     const parsed = new URL(verifyUrl);
@@ -40,10 +42,11 @@ export class SyncClient {
   private readonly expectedOrigin: string;
   private readonly fetchImpl: FetchLike;
 
-  constructor(workerUrl: string, fetchImpl: FetchLike = fetch) {
+  constructor(workerUrl: string, fetchImpl?: FetchLike) {
     this.baseUrl = normalizeBaseUrl(workerUrl);
     this.expectedOrigin = new URL(this.baseUrl).origin;
-    this.fetchImpl = fetchImpl;
+    this.fetchImpl =
+      !fetchImpl || fetchImpl === globalThis.fetch ? defaultFetch : fetchImpl;
   }
 
   private async request(url: string, init?: RequestInit): Promise<Response> {
@@ -52,7 +55,8 @@ export class SyncClient {
       controller.abort(new DOMException("The operation timed out", "TimeoutError"));
     }, SYNC_FETCH_TIMEOUT_MS);
     try {
-      return await this.fetchImpl(url, { ...init, signal: controller.signal });
+      const fetchFn = this.fetchImpl;
+      return await fetchFn(url, { ...init, signal: controller.signal });
     } catch (err) {
       if (controller.signal.aborted) {
         throw new SyncApiError("同步服务请求超时，请检查网络后重试。", 408);

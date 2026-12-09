@@ -120,7 +120,7 @@ Build and zip only the compiled Chrome MV3 output directory:
 ```bash
 bun run build:chrome
 mkdir -p artifacts/chrome
-(cd packages/extension/.output/chrome-mv3 && zip -r ../../../../artifacts/chrome/plain-translate-0.1.0-chrome.zip .)
+(cd packages/extension/.output/chrome-mv3 && zip -r ../../../../artifacts/chrome/plain-translate-0.1.1-chrome.zip .)
 ```
 
 Verify the ZIP contains only runtime files (`manifest.json`, `background.js`, `popup.html`, `chunks/`, `assets/`, `content-scripts/`, `icons/`) and excludes `.git/`, `node_modules/`, `.env`, `*.map`, tests, and documentation files.
@@ -141,7 +141,8 @@ Verify the ZIP contains only runtime files (`manifest.json`, `background.js`, `p
 
 | Version | Date | Changes | Status |
 |---|---|---|---|
-| 0.1.0 | 2026-12-09 | Initial release: on-demand bilingual translation, BYO OpenAI-compatible APIs, read-only GitHub prompts & glossary, optional touch gesture, optional self-hosted Cloudflare sync | Draft |
+| 0.1.0 | 2026-12-09 | Initial release: on-demand bilingual translation, BYO OpenAI-compatible APIs, read-only GitHub prompts & glossary, optional touch gesture, optional self-hosted Cloudflare sync | Published |
+| 0.1.1 | 2026-12-09 | Fix `WorkerGlobalScope` `fetch` binding (`Illegal invocation`) in background sync client when pairing or syncing in Chrome MV3 Service Worker | Ready |
 
 ## Review Notes
 

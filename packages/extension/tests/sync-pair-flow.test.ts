@@ -209,4 +209,42 @@ describe("BackgroundPairPoller", () => {
     );
     await expect(client.startPairing("Chrome")).rejects.toThrow(/非同源|无效/);
   });
+
+  it("invokes global fetch with globalThis receiver (no WorkerGlobalScope Illegal invocation)", async () => {
+    const originalFetch = globalThis.fetch;
+    let observedThis: unknown;
+    const strictFetch = function (this: unknown) {
+      observedThis = this;
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'WorkerGlobalScope': Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            pairId: "p-ok",
+            userCode: "ABC-DEF",
+            verifyUrl: "https://sync.example.com/pair?code=ABC-DEF",
+            expiresAt: Date.now() + 60_000,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    } as typeof fetch;
+
+    globalThis.fetch = strictFetch;
+    try {
+      const defaultClient = new SyncClient("https://sync.example.com");
+      const res1 = await defaultClient.startPairing("Chrome");
+      expect(res1.pairId).toBe("p-ok");
+      expect(observedThis).toBe(globalThis);
+
+      observedThis = null;
+      const explicitClient = new SyncClient("https://sync.example.com", globalThis.fetch);
+      const res2 = await explicitClient.startPairing("Chrome");
+      expect(res2.pairId).toBe("p-ok");
+      expect(observedThis).toBe(globalThis);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
