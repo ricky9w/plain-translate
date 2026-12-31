@@ -109,6 +109,7 @@ interface TrackedBlock {
   transEl: HTMLElement | null;
   isSplit: boolean;
   hostLayout: HostLayoutKind;
+  unclipAncestors?: HTMLElement[];
   text: string;
   tokens: string[];
   state: "idle" | "queued" | "done" | "error";
@@ -237,6 +238,7 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
     if (block.state === "idle") {
       visibilityObserver?.unobserve(block.sourceEl);
     }
+    block.unclipAncestors = undefined;
     block.text = "";
     block.tokens = [];
   }
@@ -511,9 +513,15 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
         continue;
       }
 
-      // Lazy mount using pre-read hostLayout -> zero forced synchronous style recalculation
+      // Lazy mount using pre-read hostLayout & unclipAncestors -> zero forced synchronous style recalculation
       if (!block.transEl) {
-        block.transEl = mountPendingTranslation(el, block.id, currentStyle, block.hostLayout);
+        block.transEl = mountPendingTranslation(
+          el,
+          block.id,
+          currentStyle,
+          block.hostLayout,
+          block.unclipAncestors,
+        );
       }
 
       block.text = text;
@@ -654,6 +662,7 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
           block.id,
           currentStyle,
           block.hostLayout,
+          block.unclipAncestors,
         );
       }
     };
@@ -832,6 +841,7 @@ export function createPageTranslator(deps: PageTranslatorDeps): PageTranslator {
         transEl: null,
         isSplit: item.isSplit,
         hostLayout: item.hostLayout,
+        ...(item.unclipAncestors ? { unclipAncestors: item.unclipAncestors } : {}),
         text: "",
         tokens: [],
         state: "idle",

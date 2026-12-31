@@ -1,6 +1,11 @@
 import type { TranslationStyle } from "@plain-translate/shared";
 import { renderProtectedText } from "./inline-protect.js";
-import { findNestedBlockBoundary, readHostLayoutKind, type HostLayoutKind } from "./walker.js";
+import {
+  findNestedBlockBoundary,
+  hasNestedBlockChild,
+  readHostLayoutKind,
+  type HostLayoutKind,
+} from "./walker.js";
 
 const STYLE_ELEMENT_ID = "pt-trans-style";
 
@@ -24,6 +29,10 @@ const TRANSLATION_CSS = `
 }
 [data-pt-host-grid="1"] > [data-pt-trans] {
   grid-column: 1 / -1;
+}
+[data-pt-unclip="1"] {
+  height: auto !important;
+  max-height: none !important;
 }
 :where(:root[data-pt-style="muted"]) [data-pt-trans] {
   opacity: 0.82;
@@ -100,6 +109,7 @@ export function mountPendingTranslation(
   blockId: string,
   style: TranslationStyle,
   hostLayout?: HostLayoutKind,
+  unclipAncestors?: readonly HTMLElement[],
 ): HTMLElement {
   const doc = sourceEl.ownerDocument;
   // Read layout BEFORE mutating sourceEl attributes to avoid forced synchronous style recalc
@@ -117,6 +127,14 @@ export function mountPendingTranslation(
     sourceEl.setAttribute("data-pt-host-grid", "1");
   }
 
+  if (unclipAncestors) {
+    for (const anc of unclipAncestors) {
+      if (anc.isConnected && !anc.hasAttribute("data-pt-unclip")) {
+        anc.setAttribute("data-pt-unclip", "1");
+      }
+    }
+  }
+
   const transEl = doc.createElement("span");
   transEl.setAttribute("data-pt-trans", blockId);
   transEl.setAttribute("data-pt-state", "pending");
@@ -129,6 +147,9 @@ export function mountPendingTranslation(
     sourceEl.setAttribute("data-pt-split", "1");
     sourceEl.insertBefore(transEl, nestedBoundary);
   } else {
+    if (hasNestedBlockChild(sourceEl)) {
+      sourceEl.setAttribute("data-pt-split", "1");
+    }
     sourceEl.appendChild(transEl);
   }
   return transEl;
@@ -299,13 +320,14 @@ export function cleanupTranslations(doc: Document): void {
     unwrapNodes(wrapNodes);
   }
   const markedNodes = doc.querySelectorAll(
-    "[data-pt-id], [data-pt-split], [data-pt-host-wrap], [data-pt-host-grid]",
+    "[data-pt-id], [data-pt-split], [data-pt-host-wrap], [data-pt-host-grid], [data-pt-unclip]",
   );
   for (const node of markedNodes) {
     node.removeAttribute("data-pt-id");
     node.removeAttribute("data-pt-split");
     node.removeAttribute("data-pt-host-wrap");
     node.removeAttribute("data-pt-host-grid");
+    node.removeAttribute("data-pt-unclip");
   }
   removeStyleSheet(doc);
 }

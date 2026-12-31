@@ -1,9 +1,12 @@
-import { NESTED_BLOCK_BOUNDARY_TAGS } from "./walker.js";
+import { isSkipTag, isVisuallyHiddenStyle, NESTED_BLOCK_BOUNDARY_TAGS } from "./walker.js";
 
 const PROTECTED_INLINE_TAGS = new Set(["CODE", "KBD", "SAMP", "VAR"]);
+const ALL_WS_RE = /\s+/g;
 const HORIZONTAL_WS_RE = /[ \t\r\f\v]+/g;
+const SPACES_AROUND_NEWLINE_RE = / *\n */g;
 const EXCESS_NEWLINE_RE = /\n{3,}/g;
 const PLACEHOLDER_RE = /\{\{c(\d+)\}\}/g;
+const PRESERVE_NEWLINE_WS = new Set(["pre", "pre-wrap", "pre-line", "break-spaces"]);
 
 export interface ProtectedTextResult {
   text: string;
@@ -13,10 +16,16 @@ export interface ProtectedTextResult {
 export function extractProtectedText(el: HTMLElement): ProtectedTextResult {
   const tokens: string[] = [];
   let out = "";
+  const win = el.ownerDocument?.defaultView ?? null;
+  const rootWhiteSpace = win ? win.getComputedStyle(el).whiteSpace : "";
+  const rootPreserveNewlines = PRESERVE_NEWLINE_WS.has(rootWhiteSpace);
 
-  const walk = (node: Node) => {
+  const walk = (node: Node, visHidden: boolean, preserveNewlines: boolean) => {
     if (node.nodeType === 3) {
-      out += node.textContent ?? "";
+      if (!visHidden) {
+        const raw = node.textContent ?? "";
+        out += preserveNewlines ? raw : raw.replace(ALL_WS_RE, " ");
+      }
       return;
     }
     if (node.nodeType !== 1) return;
@@ -24,32 +33,66 @@ export function extractProtectedText(el: HTMLElement): ProtectedTextResult {
     if (child.hasAttribute("data-pt-trans")) return;
     const tag = child.tagName;
     if (tag === "BR") {
-      out += "\n";
-      return;
-    }
-    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") {
+      if (!visHidden) {
+        out += "\n";
+      }
       return;
     }
     if (NESTED_BLOCK_BOUNDARY_TAGS.has(tag)) {
       return;
     }
+    if (
+      child.hidden ||
+      child.getAttribute("aria-hidden") === "true" ||
+      child.getAttribute("translate") === "no" ||
+      child.classList.contains("notranslate")
+    ) {
+      return;
+    }
     if (PROTECTED_INLINE_TAGS.has(tag)) {
+      if (win) {
+        const style = win.getComputedStyle(child);
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          isVisuallyHiddenStyle(style)
+        ) {
+          return;
+        }
+      }
       const idx = tokens.length;
       tokens.push(child.textContent ?? "");
       out += `{{c${idx}}}`;
       return;
     }
+    if (isSkipTag(tag)) {
+      return;
+    }
+
+    let childVisHidden = visHidden;
+    let childPreserveNewlines = preserveNewlines;
+    if (win) {
+      const style = win.getComputedStyle(child);
+      if (style.display === "none" || isVisuallyHiddenStyle(style)) {
+        return;
+      }
+      childVisHidden = style.visibility === "hidden";
+      if (style.whiteSpace) {
+        childPreserveNewlines = PRESERVE_NEWLINE_WS.has(style.whiteSpace);
+      }
+    }
     for (let grand = child.firstChild; grand; grand = grand.nextSibling) {
-      walk(grand);
+      walk(grand, childVisHidden, childPreserveNewlines);
     }
   };
 
   for (let child = el.firstChild; child; child = child.nextSibling) {
-    walk(child);
+    walk(child, false, rootPreserveNewlines);
   }
 
   const normalized = out
     .replace(HORIZONTAL_WS_RE, " ")
+    .replace(SPACES_AROUND_NEWLINE_RE, "\n")
     .replace(EXCESS_NEWLINE_RE, "\n\n")
     .trim();
   return { text: normalized, tokens };

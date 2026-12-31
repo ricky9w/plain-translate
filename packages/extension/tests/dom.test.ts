@@ -405,4 +405,173 @@ The two methods that seem to scale arbitrarily in this way are <span style="font
     expect(transEl.textContent).toBe("…");
     expect(transEl.querySelector("[data-pt-retry]")).toBeNull();
   });
+
+  it("excludes visually-hidden / screen-reader-only elements and hidden inline children from scanning and extraction", () => {
+    document.body.innerHTML = `
+      <section>
+        <div id="star-bar">
+          <i><span class="a-icon-alt" style="position: absolute; opacity: 0; clip-path: circle(0px);">2 out of 5 stars</span></i>
+        </div>
+        <div id="carousel-arrow">
+          <span class="a-icon-alt" style="clip-path: circle(0px);">Previous slide</span>
+        </div>
+        <div id="sr-only-box">
+          <span class="sr-only" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Screen reader label</span>
+        </div>
+        <div id="rating-row">
+          <i><span style="opacity: 0;">4.3 out of 5 stars</span></i>
+          <span>368</span>
+        </div>
+        <div id="hidden-label-box">
+          <label style="display: none;">Search Amazon</label>
+          <input type="text" />
+        </div>
+        <p id="mixed-visible">
+          Visible review text
+          <span style="display: none;">Hidden tooltip</span>
+          <span style="opacity: 0; clip-path: circle(0px);">5 out of 5 stars</span>
+          <span aria-hidden="true">Decorative</span>
+          <button>Helpful</button>
+          continues here.
+        </p>
+      </section>
+    `;
+
+    const blocks = collectTranslatableBlocks(document.body);
+    expect(blocks.map((el) => el.id)).toEqual(["mixed-visible"]);
+
+    const extracted = extractProtectedText(document.getElementById("mixed-visible")!);
+    expect(extracted.text).toBe("Visible review text continues here.");
+  });
+
+  it("detects and unclips non-overflowing height-capped ancestors (e.g. Amazon a-reactive-container) and cleans up losslessly", () => {
+    document.body.innerHTML = `
+      <header>
+        <div id="nav-bar" style="max-height: 39px; overflow: hidden;">
+          <div id="nav-item">Navigation link</div>
+        </div>
+      </header>
+      <main>
+        <div id="reactive" class="a-reactive-container" style="height: 160px; overflow: hidden;">
+          <div>
+            <div id="card-content" class="a-cardui-content" style="max-height: 300px; overflow: visible;">
+              <p id="review-p">I was so excited to order this sign for our party table.</p>
+            </div>
+          </div>
+        </div>
+        <div id="scrollable" style="height: 200px; overflow-y: auto;">
+          <p id="scroll-p">Scrollable panel paragraph.</p>
+        </div>
+        <div id="collapsed-teaser" style="height: 300px; overflow: hidden;">
+          <p id="teaser-p">Already collapsed teaser text.</p>
+        </div>
+      </main>
+    `;
+
+    // Simulate an already-overflowing "Read more" teaser (scrollHeight > clientHeight before translation)
+    const collapsedTeaser = document.getElementById("collapsed-teaser")!;
+    Object.defineProperty(collapsedTeaser, "clientHeight", { value: 300, configurable: true });
+    Object.defineProperty(collapsedTeaser, "scrollHeight", { value: 620, configurable: true });
+
+    const reactive = document.getElementById("reactive")!;
+    Object.defineProperty(reactive, "clientHeight", { value: 160, configurable: true });
+    Object.defineProperty(reactive, "scrollHeight", { value: 160, configurable: true });
+
+    const cardContent = document.getElementById("card-content")!;
+    Object.defineProperty(cardContent, "clientHeight", { value: 160, configurable: true });
+    Object.defineProperty(cardContent, "scrollHeight", { value: 160, configurable: true });
+
+    const scanned = scanTranslatableBlocks(document.body);
+    const byId = new Map(scanned.map((s) => [s.el.id, s]));
+
+    expect(byId.get("review-p")?.unclipAncestors).toEqual([reactive, cardContent]);
+    expect(byId.get("nav-item")?.unclipAncestors).toBeUndefined();
+    expect(byId.get("scroll-p")?.unclipAncestors).toBeUndefined();
+    expect(byId.get("teaser-p")?.unclipAncestors).toBeUndefined();
+
+    // Mounting with pre-read unclipAncestors performs zero getComputedStyle calls
+    ensureStyleSheet(document, "muted");
+    const styleSpy = vi.spyOn(window, "getComputedStyle");
+    const reviewItem = byId.get("review-p")!;
+    mountPendingTranslation(
+      reviewItem.el,
+      "b1",
+      "muted",
+      reviewItem.hostLayout,
+      reviewItem.unclipAncestors,
+    );
+    expect(styleSpy).not.toHaveBeenCalled();
+    styleSpy.mockRestore();
+
+    expect(reactive.getAttribute("data-pt-unclip")).toBe("1");
+    expect(cardContent.getAttribute("data-pt-unclip")).toBe("1");
+
+    cleanupTranslations(document);
+    expect(reactive.hasAttribute("data-pt-unclip")).toBe(false);
+    expect(cardContent.hasAttribute("data-pt-unclip")).toBe(false);
+  });
+
+  it("still recognizes leaf containers that contain display:none popovers or script-only empty divs", () => {
+    document.body.innerHTML = `
+      <main>
+        <div id="returns-info">
+          <span id="returns-text">Non-returnable due to Product safety reasons</span>
+          <div id="returns-popover" style="display: none;">Popover details</div>
+        </div>
+        <div id="seller-info">
+          <div id="state-holder"><script type="a-state">{"marketplaceId":"EXAMPLE"}</script></div>
+          <span id="seller-text">Sold by ExampleShop</span>
+          <div id="seller-popover" style="display: none;">Seller details</div>
+        </div>
+      </main>
+    `;
+
+    const blocks = collectTranslatableBlocks(document.body);
+    expect(blocks.map((el) => el.id)).toEqual(["returns-info", "seller-info"]);
+
+    const returnsInfo = document.getElementById("returns-info")!;
+    const sellerInfo = document.getElementById("seller-info")!;
+    expect(extractProtectedText(returnsInfo).text).toBe(
+      "Non-returnable due to Product safety reasons",
+    );
+    expect(extractProtectedText(sellerInfo).text).toBe("Sold by ExampleShop");
+
+    ensureStyleSheet(document, "muted");
+    const tSeller = mountPendingTranslation(sellerInfo, "b2", "muted");
+    // Translation must be inserted AFTER the visible span (before the trailing popover), NOT before the leading script div
+    expect(tSeller.previousElementSibling?.id).toBe("seller-text");
+    expect(tSeller.nextElementSibling?.id).toBe("seller-popover");
+    expect(sellerInfo.getAttribute("data-pt-split")).toBe("1");
+
+    cleanupTranslations(document);
+    expect(sellerInfo.hasAttribute("data-pt-split")).toBe(false);
+  });
+
+  it("recognizes inline span-wrapped substantive prose next to sibling blocks while skipping link-only spans", () => {
+    document.body.innerHTML = `
+      <main>
+        <div class="review-data">
+          <span id="classic-review-body"><span>This product is sturdy and works wonderfully for our outdoor flower bar party setup.</span></span>
+          <div class="review-images"><img src="photo.jpg" alt="photo" /></div>
+        </div>
+        <div class="link-bar">
+          <span id="link-only-span"><a href="/promo">Read the full terms and conditions for this promotional offer here</a></span>
+          <div class="meta">Details</div>
+        </div>
+      </main>
+    `;
+
+    const blocks = collectTranslatableBlocks(document.body);
+    expect(blocks.map((el) => el.id || el.className)).toEqual(["classic-review-body", "meta"]);
+    // Fast path selects standalone <span> directly without creating a data-pt-wrap wrapper
+    expect(document.querySelectorAll("[data-pt-wrap]").length).toBe(0);
+
+    ensureStyleSheet(document, "muted");
+    mountPendingTranslation(blocks[0]!, "b1", "muted");
+    mountPendingTranslation(blocks[1]!, "b2", "muted");
+    // Re-scan must not re-select or wrap the already-tracked span
+    expect(collectTranslatableBlocks(document.body)).toEqual([]);
+
+    cleanupTranslations(document);
+  });
 });
